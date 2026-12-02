@@ -7,3 +7,8 @@ docs/**
 install.sh
 .github/**
 test/**
+
+{{ if not (and (eq .chezmoi.osRelease.id "cachyos") (get . "hyprland")) }}
+.config/hypr/**
+.config/waybar/**
+{{ end }}

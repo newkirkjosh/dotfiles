@@ -30,7 +30,7 @@ REMOTE_NAME="${REMOTE%%[:,]*}"
 RETENTION="${DND_BACKUP_RETENTION:-90d}"
 
 if ! command -v rclone >/dev/null 2>&1; then
-    echo "dnd-backup: rclone not installed (brew install rclone)" >&2
+    echo "dnd-backup: rclone not installed — reapply the dotfiles package setup" >&2
     exit 1
 fi
 

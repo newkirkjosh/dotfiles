@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Bootstrap installer for dotfiles on Bazzite (or Fedora Atomic uBlue variants).
+# Interactive bootstrap for Bazzite / Fedora Atomic / CachyOS.
 #
 # Usage:
-#   curl -sSL https://raw.githubusercontent.com/newkirkjosh/dotfiles/main/install.sh | bash
+#   installer=$(mktemp)
+#   curl -fsSL https://raw.githubusercontent.com/newkirkjosh/dotfiles/main/install.sh -o "$installer" && bash "$installer"
 
 set -euo pipefail
 
@@ -15,14 +16,23 @@ success() { printf "${GREEN}✓${RESET} %s\n" "$1"; }
 warn()    { printf "${YELLOW}⚠${RESET} %s\n" "$1"; }
 fail()    { printf "${RED}✗${RESET} %s\n" "$1" >&2; exit 1; }
 
+# Prompts need terminal stdin. A piped script must stop before any package work;
+# redirecting bash's own script input midway could discard unread commands.
+[ -t 0 ] || fail "Interactive terminal required. Download install.sh, then run bash install.sh; do not pipe it into bash."
+
 # ─── Distro check ────────────────────────────────────────────────────
 DISTRO_ID=$(. /etc/os-release && echo "$ID")
 case "$DISTRO_ID" in
-    bazzite|fedora) ;;
-    *) fail "Unsupported distro: $DISTRO_ID. This dotfiles repo targets Bazzite / Fedora Atomic." ;;
+    bazzite|fedora|cachyos) ;;
+    *) fail "Unsupported distro: $DISTRO_ID. This dotfiles repo targets Bazzite / Fedora Atomic / CachyOS." ;;
 esac
 step "Distro: $DISTRO_ID"
 
+if [ "$DISTRO_ID" = cachyos ]; then
+    [ "$(id -u)" -ne 0 ] || fail "Run as your regular user, not root."
+    step "Installing native bootstrap tools"
+    sudo pacman -Syu --needed git chezmoi flatpak
+else
 # ─── Flathub (user scope) ────────────────────────────────────────────
 if ! flatpak remotes --user 2>/dev/null | grep -q flathub; then
     step "Adding Flathub (user scope)"
@@ -48,15 +58,19 @@ fi
 command -v distrobox >/dev/null 2>&1 || \
     warn "distrobox not found — it should ship with Bazzite. Verify your image."
 
+fi
+
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+
 # ─── chezmoi init + apply ────────────────────────────────────────────
 step "Initializing chezmoi from $DOTFILES_REPO"
 chezmoi init --apply --source-path "$HOME/.local/share/chezmoi" "$DOTFILES_REPO"
 
 success "Bootstrap complete."
 echo
-echo "Next steps:"
-echo "  1. Sign in to 1Password (rpm-ostree layered) and enable the SSH agent."
-echo "     Confirm agent socket path is ~/.1password/agent.sock (matches dotfiles)."
-echo "  2. Reboot if 1Password was newly layered."
-echo "  3. Open Ghostty from the KDE app menu — drops you straight into arch-dev."
-echo "  4. Inside the container: verify mise, starship, tmux, lazygit, btop are live."
+if [ "$DISTRO_ID" = cachyos ]; then
+    echo "Next: sign in to 1Password, enable its SSH agent, then re-run chezmoi apply."
+    echo "See docs/CACHYOS.md in the dotfiles source for migration and verification."
+else
+    echo "Next: reboot for 1Password, enable its SSH agent, and open Ghostty in arch-dev."
+fi

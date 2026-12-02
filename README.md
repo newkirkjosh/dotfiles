@@ -1,13 +1,21 @@
 # dotfiles
 
-Personal Bazzite workstation setup, managed with [chezmoi](https://chezmoi.io). Host is KDE Plasma on immutable Fedora Atomic; all Arch userland and dev tooling lives inside an `arch-dev` distrobox container.
+Personal Bazzite / CachyOS workstation setup, managed with [chezmoi](https://chezmoi.io). Host is KDE Plasma on immutable Fedora Atomic; all Arch userland and dev tooling lives inside an `arch-dev` distrobox container.
+
+## CachyOS
+
+The bootstrap also accepts CachyOS and installs development tools directly on
+the host, gaming packages, native 1Password and shared Flatpak applications.
+It asks whether to manage Hyprland (defaults to yes on CachyOS). Existing KDE
+sessions remain available. See [the migration checklist](docs/CACHYOS.md).
 
 ## Bootstrap
 
 On a fresh Bazzite install:
 
 ```sh
-curl -sSL https://raw.githubusercontent.com/newkirkjosh/dotfiles/main/install.sh | bash
+installer=$(mktemp)
+curl -fsSL https://raw.githubusercontent.com/newkirkjosh/dotfiles/main/install.sh -o "$installer" && bash "$installer"
 ```
 
 The installer:

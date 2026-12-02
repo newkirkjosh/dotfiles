@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{ if eq .chezmoi.osRelease.id "cachyos" -}}
+[ "$(id -u)" -ne 0 ] || { echo "Run chezmoi as your regular user" >&2; exit 1; }
+PACKAGES=(
+{{ range concat .bazzite.distrobox.pacman .cachyos.pacman | uniq }}
+    {{ . | quote }}
+{{ end }}
+{{ if get . "hyprland" }}
+{{ range .cachyos.hyprland }}
+    {{ . | quote }}
+{{ end }}
+{{ end }}
+)
+sudo pacman -Syu --needed "${PACKAGES[@]}"
+# The native package list installs paru. Retain yay as a fallback.
+if command -v paru >/dev/null 2>&1; then aur() { paru "$@"; }
+elif command -v yay >/dev/null 2>&1; then aur() { yay "$@"; }
+else echo "Install paru or yay, then re-run chezmoi apply" >&2; exit 1; fi
+AUR_PACKAGES=(
+{{ range .cachyos.aur }}
+    {{ . | quote }}
+{{ end }}
+)
+# Interactive so upstream build files and package changes can be reviewed.
+aur -S --needed "${AUR_PACKAGES[@]}"
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+{{ end -}}

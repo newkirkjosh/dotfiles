@@ -146,6 +146,18 @@ else
     record_fail "chezmoi diff errored — check templates / data"
 fi
 
+# ─── Cross-distro regression checks ───────────────────────────────────
+if command -v python3 >/dev/null 2>&1; then
+    python3 "$REPO_DIR/test/cachyos.py" || record_fail "CachyOS branch checks failed"
+else
+    record_fail "python3 required for cross-distro checks"
+fi
+
+# Use the real compositor parser where it is installed (CachyOS integration tests).
+if command -v Hyprland >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then
+    bash "$REPO_DIR/test/hyprland-config.sh" || record_fail "Hyprland config failed"
+fi
+
 # ─── Summary ─────────────────────────────────────────────────────────
 echo
 if [ "$FAILURES" -eq 0 ]; then

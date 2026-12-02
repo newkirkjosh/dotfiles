@@ -27,3 +27,7 @@ shell-integration-features = cursor,sudo,title
 # Let tmux handle splits/tabs; keep Ghostty out of the way.
 keybind = ctrl+shift+c=copy_to_clipboard
 keybind = ctrl+shift+v=paste_from_clipboard
+
+{{ if eq .chezmoi.osRelease.id "cachyos" }}
+command = /usr/bin/zsh
+{{ end }}

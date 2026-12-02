@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-{{ if eq .chezmoi.osRelease.id "bazzite" "fedora" -}}
+{{ if eq .chezmoi.osRelease.id "bazzite" "fedora" "cachyos" -}}
 
 if ! command -v flatpak >/dev/null 2>&1; then
     echo "⚠ flatpak not found — skipping"

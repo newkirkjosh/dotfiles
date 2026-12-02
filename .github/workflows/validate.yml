@@ -44,6 +44,7 @@ jobs:
             --promptString "Full name (for git)=Test User" \
             --promptString "Email (for git)=test@example.com" \
             --promptString "SSH public key for commit signing (leave blank to skip)=" \
+            --promptBool "Manage a Hyprland desktop=false" \
             --no-tty
 
       - name: Run validation

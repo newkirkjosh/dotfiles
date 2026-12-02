@@ -25,6 +25,15 @@ echo "→ [$CONTAINER] running installer: {{ .name }} ({{ .url }})"
 distrobox enter "$CONTAINER" -- bash -c 'curl -fsSL {{ .url | quote }} | bash'
 {{ end }}
 
+{{ else if eq .chezmoi.osRelease.id "cachyos" -}}
+{{ range .bazzite.distrobox.curl_installers }}
+echo "→ Running installer: {{ .name }}"
+installer=$(mktemp)
+trap 'rm -f "$installer"' EXIT
+curl -fsSL {{ .url | quote }} -o "$installer"
+bash "$installer"
+rm -f "$installer"
+{{ end }}
 {{ end -}}
 
 # Hash of installer list — changing it re-triggers this script:

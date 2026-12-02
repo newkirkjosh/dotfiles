@@ -4,11 +4,21 @@ Guidance for agents working in this repository. `CLAUDE.md` only imports this fi
 
 ## What This Repo Is
 
-A personal **Bazzite** workstation setup managed with [chezmoi](https://chezmoi.io). Bazzite is the host (KDE Plasma + immutable Fedora Atomic); all Arch userland and dev work happens inside an `arch-dev` distrobox container. Targets KMP / Android / Go / Node / Python development.
+A personal **Bazzite / CachyOS** workstation setup managed with [chezmoi](https://chezmoi.io). Bazzite is the host (KDE Plasma + immutable Fedora Atomic); all Arch userland and dev work happens inside an `arch-dev` distrobox container. Targets KMP / Android / Go / Node / Python development.
 
 **Hard rule: no credentials anywhere.** No API keys, tokens, SSH keys, passwords. Secrets come from 1Password at apply-time or from a `~/.secrets` file that is git-ignored. Use `<PLACEHOLDER>` convention for anything that varies per machine.
 
-## Install hierarchy (where things live, in order of preference)
+## CachyOS host
+
+On CachyOS, development runs natively. `.chezmoidata/cachyos.yaml` adds native
+host, gaming, AUR and optional Hyprland packages; the existing
+`bazzite.distrobox.pacman` list supplies shared dev CLIs. Native packages install
+before mise. Do not install distrobox exports or Homebrew on this path.
+`hyprland` is an init-time boolean; its configs are ignored unless enabled on
+CachyOS. Preserve `~/.config/hypr/local.lua` for machine-specific overrides.
+See `docs/CACHYOS.md` for the migration boundaries and verification checklist.
+
+## Install hierarchy (Bazzite, in order of preference)
 
 | Layer | Use for |
 |---|---|
@@ -39,6 +49,8 @@ When in doubt, prefer the topmost layer that works. The immutable host stays cle
 | `test/validate.sh` | Validates templates and YAML locally — run before pushing |
 | `.github/workflows/validate.yml` | CI: runs validate.sh on push/PR |
 | `install.sh` | Bootstrap entrypoint — `curl ... \| bash` |
+| `docs/CACHYOS.md` | Native host migration and verification checklist |
+| `dot_config/hypr/`, `dot_config/waybar/` | Optional CachyOS desktop configuration |
 | `docs/` | Setup notes: `BAZZITE.md`, `1PASSWORD.md`, `ANDROID.md`, `PERIPHERALS.md`, `FONTS.md` |
 
 ## Conventions
@@ -130,7 +142,7 @@ Sign commits via 1Password's SSH agent. From the arch-dev distrobox use `git -c 
 ## What NOT to add
 
 - Bazzite-native / obvious setup (the [Bazzite docs](https://docs.bazzite.gg) and `ujust --list` are authoritative)
-- Anything Arch-native that won't be inside the container — there is no Arch host
+- Arch host packages in the Bazzite host layers; use the CachyOS layer instead
 - Credentials, SSH keys, tokens — 1Password or `~/.secrets` (git-ignored) only
 
 This clone deliberately leaves `privacy.public` unset: the local private-terms list includes this repo's own machine-setup terms, so the global commit hook would block every commit. Check each diff against `REVIEW.md`'s privacy rule by hand. gitleaks runs on every commit where it is installed (the hook warns and lets a commit through when it is missing, so run `gitleaks git --staged` yourself before pushing from such a machine), and in CI on every push and PR.

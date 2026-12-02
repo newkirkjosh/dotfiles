@@ -1,0 +1,34 @@
+# Native host additions. Dev CLIs are shared with the existing Arch userland list.
+cachyos:
+  pacman:
+    - paru
+    - mise
+    - ghostty
+    - flatpak
+    - usbutils
+    - fontconfig
+    - rclone
+    - libratbag
+    - cachyos-gaming-meta
+    - cachyos-gaming-applications
+  aur:
+    - 1password
+    - android-studio
+  hyprland:
+    - hyprland
+    - xorg-xwayland
+    - waybar
+    - fuzzel
+    - mako
+    - hyprlock
+    - hypridle
+    - xdg-desktop-portal-hyprland
+    - xdg-desktop-portal-gtk
+    - polkit-kde-agent
+    - wl-clipboard
+    - grim
+    - slurp
+    - brightnessctl
+    - network-manager-applet
+    - pavucontrol
+    - dolphin

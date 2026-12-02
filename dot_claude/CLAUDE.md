@@ -55,14 +55,14 @@ Everything committed to a public repo is published on push, commit messages incl
 - Opt a public repo into the commit check with `git config privacy.public true`: the global hooks in `~/.config/git/hooks` then block private terms from built-ins and `~/.config/git/private-terms` (local only, never committed). Add a term there whenever one nearly slips through. Never bypass with `--no-verify`.
 
 ## Environment
-- Host is Bazzite (immutable Fedora Atomic). Build GUI/desktop apps inside the `arch-dev` distrobox, not on the host.
+- Check `/etc/os-release` before choosing the build environment. On Bazzite (immutable Fedora Atomic), build GUI/desktop apps inside the `arch-dev` distrobox. On CachyOS, build natively on the host.
 - Claude cannot run `sudo`. When root is needed, give the exact command for me to run with `! <command>`. Use absolute paths in it and in any script it runs: under `sudo`, `$HOME` and `~` inside a script resolve to `/root`.
 - Gradle: never run `./gradlew --stop` while more than one worktree may be building; it stops every daemon of that Gradle version, killing the other worktrees' builds. To get a clean daemon for one build, use `--no-daemon`.
 - Sessions are usually started with my `ccd` alias (`claude --dangerously-skip-permissions --rc`). I try different terminal and GUI front ends, so never assume one. When starting another Claude session, give it this session's launch flags so it keeps the same permissions: list its arguments with `xargs -0 printf '%q\n' < /proc/$PPID/cmdline` from a Bash call (one shell-quoted argument per line, even for a multi-line prompt), confirm that process is this session's `claude` (a front end can put another process in between), and pass only its permission options, with their values (`--permission-mode <mode>`), to the new `claude`. Nothing after a `--` argument is an option, and prompt text never counts. If you can't confirm them, ask. A bare `claude` falls back to `defaultMode` and loses them.
 - Prefer user-level systemd units (`systemctl --user`) over system services.
 - Android emulator: run with `-gpu host`. The software renderers (swiftshader, `-gpu guest`) segfault here.
 - A physical Android device can't reach a dev server at an emulator-only address (`10.0.2.2`). Before offering or using one for checks, confirm the app's server URL works from it (`adb reverse` plus a URL the build can point at); otherwise use the emulator, and say why.
-- GUI apps launched for checks never go on the real desktop (it may be in use, e.g. gaming). Run them inside `arch-dev` on a virtual display: `Xvfb :99 -screen 0 1440x900x24 &`, then `DISPLAY=:99 WAYLAND_DISPLAY= <app>`; drive with `DISPLAY=:99 xdotool`, screenshot with `DISPLAY=:99 import -window root shot.png`. Android emulators run with `-no-window`.
+- GUI apps launched for checks never go on the real desktop (it may be in use, e.g. gaming). Run them on a virtual display (inside `arch-dev` on Bazzite; natively on CachyOS): `Xvfb :99 -screen 0 1440x900x24 &`, then `DISPLAY=:99 WAYLAND_DISPLAY= <app>`; drive with `DISPLAY=:99 xdotool`, screenshot with `DISPLAY=:99 import -window root shot.png`. Android emulators run with `-no-window`.
 - Browsers are Flatpaks and can't read hidden dirs like `~/.claude`; copy files to `~/Downloads` before opening them.
 
 ## Safety Posture

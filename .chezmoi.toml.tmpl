@@ -4,7 +4,10 @@
 {{- $email := promptStringOnce . "email" "Email (for git)" -}}
 {{- $signingkey := promptStringOnce . "signingkey" "SSH public key for commit signing (leave blank to skip)" "" -}}
 
+{{- $hyprland := promptBoolOnce . "hyprland" "Manage a Hyprland desktop" (eq .chezmoi.osRelease.id "cachyos") -}}
+
 [data]
+    hyprland = {{ $hyprland }}
     name = {{ $name | quote }}
     email = {{ $email | quote }}
     signingkey = {{ $signingkey | quote }}

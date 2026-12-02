@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-{{ if eq .chezmoi.osRelease.id "bazzite" "fedora" -}}
+{{ if eq .chezmoi.osRelease.id "bazzite" "fedora" "cachyos" -}}
 
 FONT_DIR="$HOME/.local/share/fonts"
 VERSION="{{ .bazzite.nerd_fonts.version }}"

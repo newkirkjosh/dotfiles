@@ -10,6 +10,13 @@
 
 set -euo pipefail
 
+{{ if eq .chezmoi.osRelease.id "cachyos" }}
+# This optional timer needs private location data and Konsole configured first.
+if [ ! -f "$HOME/.config/konsole-theme-auto/location" ]; then
+    echo "Skipping optional Konsole sun theme: no local location configuration"
+    exit 0
+fi
+{{ end }}
 systemctl --user daemon-reload
 systemctl --user enable --now konsole-theme-auto.timer
 echo "→ enabled konsole-theme-auto.timer"
