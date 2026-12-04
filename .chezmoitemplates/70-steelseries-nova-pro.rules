@@ -1,0 +1,2 @@
+# SteelSeries Arctis Nova Pro Wireless: active local desktop access only.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="12e0", TAG+="uaccess"

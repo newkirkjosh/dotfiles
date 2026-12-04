@@ -158,6 +158,8 @@ if command -v Hyprland >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then
     bash "$REPO_DIR/test/hyprland-config.sh" || record_fail "Hyprland config failed"
 fi
 
+bash "$REPO_DIR/test/headset-permissions.sh" || record_fail "Headset permission checks failed"
+
 # ─── Summary ─────────────────────────────────────────────────────────
 echo
 if [ "$FAILURES" -eq 0 ]; then

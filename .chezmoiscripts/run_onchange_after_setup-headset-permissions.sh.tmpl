@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Install on the host. Container udev rules cannot grant access to host devices.
+set -euo pipefail
+{{ if eq .chezmoi.osRelease.id "bazzite" "fedora" "cachyos" -}}
+rule_file=$(mktemp)
+trap 'rm -f "$rule_file"' EXIT
+cat > "$rule_file" <<'RULES'
+{{ include ".chezmoitemplates/70-steelseries-nova-pro.rules" -}}
+RULES
+destination=/etc/udev/rules.d/70-steelseries-nova-pro.rules
+if cmp -s "$rule_file" "$destination"; then
+    echo "Nova Pro permissions already configured"
+    exit 0
+fi
+sudo install -m 0644 "$rule_file" "$destination"
+sudo udevadm control --reload-rules
+sudo udevadm trigger --action=add --subsystem-match=hidraw
+sudo udevadm settle
+echo "Nova Pro permissions configured"
+{{ end -}}

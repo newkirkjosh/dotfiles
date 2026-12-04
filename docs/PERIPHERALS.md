@@ -42,6 +42,71 @@ Linux support status and setup for the current hardware.
 Supported features on the G533: sidetone, battery, notification sound.
 **Not supported:** LED control, inactive timeout, chat mix, voice prompts, rotate-to-mute, EQ.
 
+## SteelSeries Arctis Nova Pro Wireless
+
+USB ID: `1038:12e0` (the base station used for this setup).
+
+**Playback works with the built-in USB audio driver and PipeWire.** No additional
+package or proprietary driver is required for normal audio. Left/right playback
+was confirmed using KDE's audio settings. A mono microphone input is also
+detected, but the Blue Yeti is the preferred microphone; the headset microphone
+is not part of this setup.
+
+### Setup
+
+1. Connect the base station to the PC using a USB data cable. On the Xbox model,
+   use the regular USB port, not the dedicated Xbox port.
+2. Select the matching USB input on the base station, and power on the headset
+   using its main power button (Bluetooth power alone is separate).
+3. In the desktop audio settings, choose **Arctis Nova Pro Wireless Analog
+   Stereo** as the output. The tested profile is **Analog Stereo Output + Mono
+   Input**. Start at a moderate volume and use the left/right speaker test.
+4. Keep **Yeti Stereo Microphone** selected as the default input. Use the Nova
+   Pro for output only; no headset-microphone test or configuration is needed.
+
+On Hyprland, the managed Waybar volume indicator opens `pavucontrol` for output
+selection. PipeWire's `wpctl status` also lists the headset. Numeric node IDs
+change across sessions, so do not save a numeric ID in dotfiles.
+
+### Optional battery, sidetone and EQ controls
+
+`headsetcontrol` is already declared in the shared Arch package list. On Bazzite
+it runs inside `arch-dev`; on CachyOS it is installed natively.
+
+```sh
+# Bazzite
+distrobox enter arch-dev -- headsetcontrol -d 1038:12e0 -b
+# CachyOS
+headsetcontrol -d 1038:12e0 -b
+```
+
+The tool detects battery, sidetone, lights, inactive time and EQ capabilities.
+Host HID access is enabled by a device-specific udev rule managed by
+`run_onchange_after_setup-headset-permissions.sh.tmpl`. It grants the active
+local desktop session access only to `1038:12e0`. The setup script asks for sudo
+when the rule needs installing; subsequent applies skip it if unchanged.
+
+Run the tool as the desktop user inside the container, not as container root.
+Battery queries succeed, but readings have varied, so compare them with the
+base display. This model's battery protocol uses a coarse 0–8 charge scale; a
+displayed percentage is not a precise measurement. The tool can set four
+built-in presets (`-p 0` through `-p 3`) or a custom ten-band curve, but cannot
+read back this model's existing EQ. The neutral ten-band curve was applied
+successfully as a baseline. No EQ setting is applied automatically by dotfiles.
+
+```sh
+# Neutral custom ten-band curve, only when you want to change the current tuning:
+distrobox enter arch-dev -- headsetcontrol -d 1038:12e0 -e 0,0,0,0,0,0,0,0,0,0
+```
+
+Rules installed only inside a container do not grant host access. These
+dotfiles use a device-specific `uaccess` rule instead of broad `input` group
+membership. No audio-processing preset or headset EQ setting is applied by the
+dotfiles.
+
+References: [HeadsetControl](https://github.com/Sapd/HeadsetControl),
+[base-station connections](https://support.steelseries.com/hc/en-us/articles/6425574353933-What-are-the-connection-differences-between-Arctis-Nova-Pro-Wireless-models).
+
 ## Logitech C922 Pro Stream (webcam)
 
 **Plug and play.** The Linux kernel's `uvcvideo` driver supports all UVC webcams including the C922. No setup.
@@ -77,12 +142,11 @@ Set as default in `pavucontrol` if needed. No extra packages required.
 
 All controlled via the hardware knobs on the Yeti itself. No Linux software needed (and Blue's Sherpa app is Windows/Mac only — not a loss).
 
-## Udev — one-time group membership
+## Udev permissions for optional device controls
 
-If Piper or HeadsetControl ever reports permission errors on the HID device, add yourself to `input` on the **host**:
-
-```sh
-sudo usermod -aG input $USER
-```
-
-Log out / back in. Bazzite usually doesn't require this — HID devices are accessible via seat-local ACLs — but it's the first thing to try if CLI tools fail with permission errors.
+A permission error from HeadsetControl concerns USB HID controls, not audio
+playback. Check the exact USB ID and install the upstream device-specific udev
+rule on the host if those controls are needed. A rule using `TAG+="uaccess"`
+grants access to the active local desktop session. Reconnect the device after
+reloading rules. Avoid adding the user to the broad `input` group as a default
+fix. Bazzite container package rules do not apply to host devices.
