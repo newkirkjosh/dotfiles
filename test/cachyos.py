@@ -67,3 +67,22 @@ print("PASS: native installer orders package operations and stops on package fai
 result = subprocess.run(["bash"], input=(repo / "install.sh").read_text(), text=True, capture_output=True)
 assert result.returncode != 0 and "do not pipe it into bash" in result.stderr
 print("PASS: piped bootstrap fails before interactive installation")
+
+# The bootstrap must hand chezmoi init only the repository; a stray positional
+# directory (e.g. from a boolean flag given a value) makes init fail.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    bin_dir = tmp / "bin"; bin_dir.mkdir()
+    calls = tmp / "calls"
+    for cmd in ("sudo", "chezmoi", "flatpak"):
+        mock = bin_dir / cmd
+        mock.write_text(f'#!/bin/sh\necho "{cmd} $*" >> "{calls}"\n')
+        mock.chmod(0o755)
+    os_release = tmp / "os-release"; os_release.write_text("ID=cachyos\n")
+    env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", OS_RELEASE=str(os_release))
+    # install.sh requires a terminal on stdin; script(1) supplies a pseudo-terminal.
+    subprocess.run(["script", "-qec", f"bash {repo / 'install.sh'}", "/dev/null"],
+                   env=env, check=True, capture_output=True, stdin=subprocess.DEVNULL)
+    inits = [l for l in calls.read_text().splitlines() if l.startswith("chezmoi init")]
+    assert inits == ["chezmoi init --apply newkirkjosh/dotfiles"], inits
+print("PASS: bootstrap passes only the repository to chezmoi init")
