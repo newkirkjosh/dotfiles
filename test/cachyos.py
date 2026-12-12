@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+import shlex
 import subprocess
 
 repo = Path(__file__).resolve().parents[1]
@@ -81,7 +82,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os_release = tmp / "os-release"; os_release.write_text("ID=cachyos\n")
     env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", OS_RELEASE=str(os_release))
     # install.sh requires a terminal on stdin; script(1) supplies a pseudo-terminal.
-    subprocess.run(["script", "-qec", f"bash {repo / 'install.sh'}", "/dev/null"],
+    subprocess.run(["script", "-qec", "bash " + shlex.quote(str(repo / "install.sh")), "/dev/null"],
                    env=env, check=True, capture_output=True, stdin=subprocess.DEVNULL)
     inits = [l for l in calls.read_text().splitlines() if l.startswith("chezmoi init")]
     assert inits == ["chezmoi init --apply newkirkjosh/dotfiles"], inits
