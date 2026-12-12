@@ -21,7 +21,8 @@ fail()    { printf "${RED}✗${RESET} %s\n" "$1" >&2; exit 1; }
 [ -t 0 ] || fail "Interactive terminal required. Download install.sh, then run bash install.sh; do not pipe it into bash."
 
 # ─── Distro check ────────────────────────────────────────────────────
-DISTRO_ID=$(. /etc/os-release && echo "$ID")
+# OS_RELEASE is a test seam; normal runs read the host file.
+DISTRO_ID=$(. "${OS_RELEASE:-/etc/os-release}" && echo "$ID")
 case "$DISTRO_ID" in
     bazzite|fedora|cachyos) ;;
     *) fail "Unsupported distro: $DISTRO_ID. This dotfiles repo targets Bazzite / Fedora Atomic / CachyOS." ;;
@@ -64,7 +65,9 @@ flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flath
 
 # ─── chezmoi init + apply ────────────────────────────────────────────
 step "Initializing chezmoi from $DOTFILES_REPO"
-chezmoi init --apply --source-path "$HOME/.local/share/chezmoi" "$DOTFILES_REPO"
+# The source directory defaults to ~/.local/share/chezmoi. (--source-path is a
+# boolean that selects targets by source path; it does not take a directory.)
+chezmoi init --apply "$DOTFILES_REPO"
 
 success "Bootstrap complete."
 echo
