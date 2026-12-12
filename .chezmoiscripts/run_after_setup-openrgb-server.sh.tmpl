@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Enables the user-level OpenRGB SDK server that the lighting daemon talks to.
+# Runs on every apply so a later OpenRGB install still gets the service; it
+# exits early when OpenRGB is missing or the service is already enabled.
+set -euo pipefail
+{{ if eq .chezmoi.osRelease.id "cachyos" -}}
+command -v openrgb >/dev/null 2>&1 || { echo "Skipping OpenRGB server: openrgb not installed"; exit 0; }
+{{- else -}}
+flatpak info org.openrgb.OpenRGB >/dev/null 2>&1 || { echo "Skipping OpenRGB server: Flatpak not installed"; exit 0; }
+{{- end }}
+systemctl --user is-enabled --quiet openrgb-server.service 2>/dev/null && exit 0
+systemctl --user daemon-reload
+systemctl --user enable --now openrgb-server.service
+echo "→ enabled openrgb-server.service"

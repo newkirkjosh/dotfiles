@@ -9,6 +9,11 @@ cachyos:
     - fontconfig
     - rclone
     - libratbag
+    # Cooling and lighting: the packages ship their udev rules
+    # (71-liquidctl.rules, 60-openrgb.rules), so no hand-written NZXT rule is needed.
+    - liquidctl
+    - coolercontrol
+    - openrgb
     - cachyos-gaming-meta
     - cachyos-gaming-applications
   aur:

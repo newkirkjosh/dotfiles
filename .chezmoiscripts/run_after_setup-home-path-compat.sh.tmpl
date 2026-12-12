@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# CachyOS homes live at /home/$USER; on Bazzite they were /var/home/$USER.
+# Restored state still holds the old absolute paths: git worktree links,
+# T3 Code project roots and Claude Code project keys (-var-home-<user>-…).
+#
+# 1. /var/home -> /home keeps the old absolute paths resolving.
+# 2. Each restored ~/.claude/projects/-var-home-* dir gets a -home-* symlink, so
+#    sessions started under /home find their existing memory and history.
+#
+# Runs on every apply (cheap, idempotent) so it also catches a restore made
+# after the first apply. VAR_HOME_LINK is a test seam.
+set -euo pipefail
+{{ if eq .chezmoi.osRelease.id "cachyos" -}}
+link=${VAR_HOME_LINK:-/var/home}
+if [ ! -e "$link" ] && [ ! -L "$link" ]; then
+    echo "→ linking $link to /home for paths restored from Bazzite"
+    sudo ln -s /home "$link"
+fi
+
+projects="$HOME/.claude/projects"
+[ -d "$projects" ] || exit 0
+shopt -s nullglob
+for old in "$projects"/-var-home-*; do
+    [ -d "$old" ] && [ ! -L "$old" ] || continue
+    name=$(basename "$old")
+    new="$projects/-home-${name#-var-home-}"
+    if [ -L "$new" ]; then
+        [ "$(readlink "$new")" = "$name" ] ||
+            echo "warning: $new links to $(readlink "$new"), not $name" >&2
+    elif [ -e "$new" ]; then
+        echo "warning: $new already exists; merge it with $name by hand" >&2
+    else
+        ln -s -- "$name" "$new"
+        echo "→ linked Claude project ${new##*/} to $name"
+    fi
+done
+{{ end -}}

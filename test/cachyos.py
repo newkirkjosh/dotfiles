@@ -5,6 +5,7 @@ import os
 import tempfile
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 
 repo = Path(__file__).resolve().parents[1]
@@ -87,3 +88,54 @@ with tempfile.TemporaryDirectory() as tmp:
     inits = [l for l in calls.read_text().splitlines() if l.startswith("chezmoi init")]
     assert inits == ["chezmoi init --apply newkirkjosh/dotfiles"], inits
 print("PASS: bootstrap passes only the repository to chezmoi init")
+
+# Cooling and lighting packages are native on CachyOS; their packages ship the udev rules.
+native = render(".chezmoiscripts/run_onchange_after_00-install-cachyos-packages.sh.tmpl", "cachyos")
+for pkg in ("liquidctl", "coolercontrol", "openrgb"):
+    assert f'"{pkg}"' in native, pkg
+unit = render("dot_config/systemd/user/openrgb-server.service.tmpl", "cachyos")
+assert "ExecStart=/usr/bin/openrgb --server" in unit
+assert "flatpak run org.openrgb.OpenRGB" in render("dot_config/systemd/user/openrgb-server.service.tmpl", "bazzite")
+# The enable step skips without OpenRGB, enables once it appears, then stays quiet.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp); bin_dir = tmp / "bin"; bin_dir.mkdir(); calls = tmp / "calls"
+    (bin_dir / "systemctl").write_text(f'#!/bin/sh\necho "systemctl $*" >> "{calls}"\n'
+        f'case "$*" in *is-enabled*) [ -f "{tmp}/enabled" ];; *enable\ --now*) touch "{tmp}/enabled";; esac\n')
+    (bin_dir / "systemctl").chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_dir}:/usr/bin:/bin")
+    script = render(".chezmoiscripts/run_after_setup-openrgb-server.sh.tmpl", "cachyos")
+    if shutil.which("openrgb", path=env["PATH"]) is None:
+        skipped = subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+        assert "Skipping" in skipped.stdout and not calls.exists()
+    (bin_dir / "openrgb").write_text("#!/bin/sh\n"); (bin_dir / "openrgb").chmod(0o755)
+    for _ in range(2):
+        subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+    assert calls.read_text().count("enable --now openrgb-server.service") == 1
+print("PASS: CachyOS installs cooling/lighting natively; OpenRGB server unit matches the distro and enables once")
+
+# Paths restored from Bazzite (/var/home) keep working on CachyOS (/home).
+compat = ".chezmoiscripts/run_after_setup-home-path-compat.sh.tmpl"
+assert "ln -s" not in render(compat, "bazzite")
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    home = tmp / "home"; projects = home / ".claude" / "projects"
+    (projects / "-var-home-user" / "memory").mkdir(parents=True)
+    (projects / "-var-home-user-Developer-app").mkdir()
+    (projects / "-home-user-Developer-clash").mkdir()
+    (projects / "-var-home-user-Developer-clash").mkdir()
+    bin_dir = tmp / "bin"; bin_dir.mkdir()
+    sudo_log = tmp / "sudo"
+    (bin_dir / "sudo").write_text(f'#!/bin/sh\necho "$*" >> "{sudo_log}"\n"$@"\n')
+    (bin_dir / "sudo").chmod(0o755)
+    link = tmp / "var-home"
+    env = dict(os.environ, HOME=str(home), PATH=f"{bin_dir}:{os.environ['PATH']}", VAR_HOME_LINK=str(link))
+    script = render(compat, "cachyos")
+    first = subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+    assert link.is_symlink() and os.readlink(link) == "/home"
+    assert (projects / "-home-user").is_symlink() and (projects / "-home-user" / "memory").is_dir()
+    assert os.readlink(projects / "-home-user-Developer-app") == "-var-home-user-Developer-app"
+    assert not (projects / "-home-user-Developer-clash").is_symlink() and "merge it" in first.stderr
+    sudo_log.write_text("")
+    subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+    assert sudo_log.read_text() == "", "repeat apply must not need sudo"
+print("PASS: home path compatibility links /var/home and Claude project keys idempotently")

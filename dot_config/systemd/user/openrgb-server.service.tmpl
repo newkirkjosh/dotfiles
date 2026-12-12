@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenRGB SDK server (for the lighting daemon)
+After=graphical-session.target
+
+[Service]
+{{ if eq .chezmoi.osRelease.id "cachyos" -}}
+ExecStart=/usr/bin/openrgb --server --noautoconnect
+{{- else -}}
+ExecStart=/usr/bin/flatpak run org.openrgb.OpenRGB --server --noautoconnect
+{{- end }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
