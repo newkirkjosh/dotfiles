@@ -87,3 +87,39 @@ with tempfile.TemporaryDirectory() as tmp:
     inits = [l for l in calls.read_text().splitlines() if l.startswith("chezmoi init")]
     assert inits == ["chezmoi init --apply newkirkjosh/dotfiles"], inits
 print("PASS: bootstrap passes only the repository to chezmoi init")
+
+# Cooling and lighting packages are native on CachyOS; their packages ship the udev rules.
+native = render(".chezmoiscripts/run_onchange_after_00-install-cachyos-packages.sh.tmpl", "cachyos")
+for pkg in ("liquidctl", "coolercontrol", "openrgb"):
+    assert f'"{pkg}"' in native, pkg
+unit = render("dot_config/systemd/user/openrgb-server.service.tmpl", "cachyos")
+assert "ExecStart=/usr/bin/openrgb --server" in unit
+assert "flatpak run org.openrgb.OpenRGB" in render("dot_config/systemd/user/openrgb-server.service.tmpl", "bazzite")
+print("PASS: CachyOS installs cooling/lighting natively; OpenRGB server unit matches the distro")
+
+# Paths restored from Bazzite (/var/home) keep working on CachyOS (/home).
+compat = ".chezmoiscripts/run_after_setup-home-path-compat.sh.tmpl"
+assert "ln -s" not in render(compat, "bazzite")
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    home = tmp / "home"; projects = home / ".claude" / "projects"
+    (projects / "-var-home-user" / "memory").mkdir(parents=True)
+    (projects / "-var-home-user-Developer-app").mkdir()
+    (projects / "-home-user-Developer-clash").mkdir()
+    (projects / "-var-home-user-Developer-clash").mkdir()
+    bin_dir = tmp / "bin"; bin_dir.mkdir()
+    sudo_log = tmp / "sudo"
+    (bin_dir / "sudo").write_text(f'#!/bin/sh\necho "$*" >> "{sudo_log}"\n"$@"\n')
+    (bin_dir / "sudo").chmod(0o755)
+    link = tmp / "var-home"
+    env = dict(os.environ, HOME=str(home), PATH=f"{bin_dir}:{os.environ['PATH']}", VAR_HOME_LINK=str(link))
+    script = render(compat, "cachyos")
+    first = subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+    assert link.is_symlink() and os.readlink(link) == "/home"
+    assert (projects / "-home-user").is_symlink() and (projects / "-home-user" / "memory").is_dir()
+    assert os.readlink(projects / "-home-user-Developer-app") == "-var-home-user-Developer-app"
+    assert not (projects / "-home-user-Developer-clash").is_symlink() and "merge it" in first.stderr
+    sudo_log.write_text("")
+    subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+    assert sudo_log.read_text() == "", "repeat apply must not need sudo"
+print("PASS: home path compatibility links /var/home and Claude project keys idempotently")

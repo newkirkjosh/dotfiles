@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Enables the user-level OpenRGB SDK server that the lighting daemon talks to.
+# Skips quietly when OpenRGB isn't installed (native on CachyOS, Flatpak elsewhere).
+#
+# unit hash: {{ include "dot_config/systemd/user/openrgb-server.service.tmpl" | sha256sum }}
+set -euo pipefail
+{{ if eq .chezmoi.osRelease.id "cachyos" -}}
+command -v openrgb >/dev/null 2>&1 || { echo "Skipping OpenRGB server: openrgb not installed"; exit 0; }
+{{- else -}}
+flatpak info org.openrgb.OpenRGB >/dev/null 2>&1 || { echo "Skipping OpenRGB server: Flatpak not installed"; exit 0; }
+{{- end }}
+systemctl --user daemon-reload
+systemctl --user enable --now openrgb-server.service
+echo "→ enabled openrgb-server.service"

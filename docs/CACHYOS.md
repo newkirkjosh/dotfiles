@@ -59,6 +59,35 @@ and select Hyprland in the existing login manager, or run `start-hyprland` from
 a TTY if supplied by the installed Hyprland version. The login manager is not
 replaced or enabled by these dotfiles.
 
+## Restoring state from the old installation
+
+Homes move from `/var/home/$USER` to `/home/$USER`. Restore the old home into
+`/home/$USER` with the same username. On every apply,
+`run_after_setup-home-path-compat.sh.tmpl` links `/var/home` to `/home` (one
+sudo prompt, the first time), so absolute paths in restored git worktrees and
+T3 Code projects keep resolving. It also links each restored
+`~/.claude/projects/-var-home-*` directory to its `-home-*` name, so Claude Code
+finds existing memory and history. Restore `~/.claude` before starting Claude
+sessions, then rerun `chezmoi apply`. A `-home-*` directory that already exists
+is reported for manual merging, not overwritten.
+
+Local branches that exist on no remote can be kept in the remote repository
+under a non-branch namespace before the wipe, which runs no CI and opens no PR:
+
+```sh
+git push origin refs/heads/<branch>:refs/backup/<date>/<branch>
+# on the new install:
+git fetch origin 'refs/backup/<date>/*:refs/remotes/backup/*'
+```
+
+Use `git bundle create <file> --all` for a repository without a private remote.
+
+Cooling and lighting are native packages: `liquidctl` and `openrgb` install
+their udev rules, and `coolercontrol` is installed but not enabled. The managed
+`openrgb-server.service` user unit starts the OpenRGB SDK server used by the
+lighting daemon. Enable `coolercontrold` yourself only if you set up curves in
+CoolerControl.
+
 ## Hyprland defaults
 
 The managed config targets Hyprland 0.57+ and uses `hyprland.lua`. Run
