@@ -25,7 +25,8 @@ for old in "$projects"/-var-home-*; do
     name=$(basename "$old")
     new="$projects/-home-${name#-var-home-}"
     if [ -L "$new" ]; then
-        continue
+        [ "$(readlink "$new")" = "$name" ] ||
+            echo "warning: $new links to $(readlink "$new"), not $name" >&2
     elif [ -e "$new" ]; then
         echo "warning: $new already exists; merge it with $name by hand" >&2
     else

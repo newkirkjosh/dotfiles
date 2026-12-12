@@ -5,6 +5,7 @@ import os
 import tempfile
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 
 repo = Path(__file__).resolve().parents[1]
@@ -95,7 +96,22 @@ for pkg in ("liquidctl", "coolercontrol", "openrgb"):
 unit = render("dot_config/systemd/user/openrgb-server.service.tmpl", "cachyos")
 assert "ExecStart=/usr/bin/openrgb --server" in unit
 assert "flatpak run org.openrgb.OpenRGB" in render("dot_config/systemd/user/openrgb-server.service.tmpl", "bazzite")
-print("PASS: CachyOS installs cooling/lighting natively; OpenRGB server unit matches the distro")
+# The enable step skips without OpenRGB, enables once it appears, then stays quiet.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp); bin_dir = tmp / "bin"; bin_dir.mkdir(); calls = tmp / "calls"
+    (bin_dir / "systemctl").write_text(f'#!/bin/sh\necho "systemctl $*" >> "{calls}"\n'
+        f'case "$*" in *is-enabled*) [ -f "{tmp}/enabled" ];; *enable\ --now*) touch "{tmp}/enabled";; esac\n')
+    (bin_dir / "systemctl").chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_dir}:/usr/bin:/bin")
+    script = render(".chezmoiscripts/run_after_setup-openrgb-server.sh.tmpl", "cachyos")
+    if shutil.which("openrgb", path=env["PATH"]) is None:
+        skipped = subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+        assert "Skipping" in skipped.stdout and not calls.exists()
+    (bin_dir / "openrgb").write_text("#!/bin/sh\n"); (bin_dir / "openrgb").chmod(0o755)
+    for _ in range(2):
+        subprocess.run(["bash"], input=script, text=True, env=env, capture_output=True, check=True)
+    assert calls.read_text().count("enable --now openrgb-server.service") == 1
+print("PASS: CachyOS installs cooling/lighting natively; OpenRGB server unit matches the distro and enables once")
 
 # Paths restored from Bazzite (/var/home) keep working on CachyOS (/home).
 compat = ".chezmoiscripts/run_after_setup-home-path-compat.sh.tmpl"
